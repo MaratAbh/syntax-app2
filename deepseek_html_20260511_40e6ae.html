@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>SYNTAX — digital influence</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #020106;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .phone {
+      width: 100%; max-width: 390px; height: 90vh; max-height: 850px;
+      background: #020106; border-radius: 44px; overflow: hidden; position: relative;
+      box-shadow: 0 0 80px rgba(100, 80, 255, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .screen {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      display: none; flex-direction: column; align-items: center; background: #020106;
+    }
+    .screen.active { display: flex; }
+    h2 {
+      color: rgba(255,255,255,0.92); font-weight: 500; letter-spacing: 0.15em;
+      text-transform: uppercase; font-size: 16px; margin-bottom: 30px;
+      text-shadow: 0 0 20px rgba(180, 160, 255, 0.4);
+    }
+    .btn {
+      background: rgba(255, 255, 255, 0.04); backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.15);
+      color: rgba(255, 255, 255, 0.9); padding: 16px 28px; border-radius: 40px;
+      font-size: 15px; font-weight: 500; letter-spacing: 0.08em; cursor: pointer;
+      outline: none; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+      text-transform: uppercase; display: flex; align-items: center; justify-content: center;
+      gap: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      position: relative; overflow: hidden; margin: 8px 0;
+    }
+    .btn::after {
+      content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+      transition: left 0.5s;
+    }
+    .btn:active {
+      background: rgba(255, 255, 255, 0.08); transform: scale(0.96);
+      border-color: rgba(255, 255, 255, 0.3); box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7);
+    }
+    .btn:disabled { opacity: 0.35; pointer-events: none; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3); }
+    .btn.primary {
+      background: rgba(120, 100, 255, 0.2); border: 1px solid rgba(160, 140, 255, 0.4);
+      box-shadow: 0 0 30px rgba(120, 100, 255, 0.3);
+    }
+
+    #activation-screen { justify-content: center; padding: 30px; }
+    .artifact-grid { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-bottom: 50px; }
+    .artifact {
+      width: 78px; height: 78px; border-radius: 28px;
+      background: rgba(20, 20, 35, 0.5); backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+      border: 1px solid rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.4);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+    .artifact.selected {
+      border-color: #b4a0ff; background: rgba(180, 160, 255, 0.2); color: #fff;
+      box-shadow: 0 0 35px rgba(180, 160, 255, 0.5); animation: pulse-glow 2s infinite;
+    }
+    @keyframes pulse-glow {
+      0% { box-shadow: 0 0 35px rgba(180, 160, 255, 0.5); }
+      50% { box-shadow: 0 0 55px rgba(200, 180, 255, 0.8); }
+      100% { box-shadow: 0 0 35px rgba(180, 160, 255, 0.5); }
+    }
+
+    #map-screen { padding: 0; flex-direction: column; }
+    .map-container { width: 100%; flex: 1; position: relative; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .avatar-panel {
+      width: 100%; padding: 18px 24px; display: flex; align-items: center; gap: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(5, 5, 15, 0.85);
+      backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); cursor: pointer;
+      transition: background 0.3s;
+    }
+    .avatar-panel:active { background: rgba(30, 30, 50, 0.8); }
+    .avatar-canvas-container {
+      width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: #020106;
+      box-shadow: 0 0 30px rgba(120, 100, 255, 0.3); border: 2px solid rgba(255, 255, 255, 0.15);
+      flex-shrink: 0;
+    }
+    .avatar-canvas-container canvas { width: 100%; height: 100%; }
+    .user-label { display: flex; flex-direction: column; gap: 4px; }
+    .user-symbol { font-size: 15px; color: rgba(255, 255, 255, 0.8); font-weight: 500; }
+    .user-nickname { font-size: 13px; color: rgba(255, 255, 255, 0.5); letter-spacing: 0.05em; }
+
+    .sparks-badge {
+      margin-left: auto; background: rgba(255, 200, 80, 0.15);
+      border: 1px solid rgba(255, 200, 80, 0.4); border-radius: 30px;
+      padding: 8px 18px; display: flex; align-items: center; gap: 8px;
+      color: #ffd966; font-size: 15px; font-weight: 600;
+      box-shadow: 0 0 20px rgba(255, 200, 80, 0.2);
+    }
+
+    #profile-screen { justify-content: flex-start; padding: 50px 30px 30px; }
+    .profile-sphere-large {
+      width: 220px; height: 220px; border-radius: 50%; overflow: hidden;
+      margin: 20px 0; box-shadow: 0 0 60px rgba(180, 160, 255, 0.4);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+    }
+    .profile-sphere-large canvas { width: 100%; height: 100%; }
+    .profile-stats { display: flex; gap: 40px; margin: 25px 0; }
+    .stat-item { display: flex; flex-direction: column; align-items: center; }
+    .stat-number {
+      font-size: 32px; font-weight: 700; color: rgba(255, 255, 255, 0.95);
+      text-shadow: 0 0 15px rgba(180, 160, 255, 0.5);
+    }
+    .stat-label {
+      font-size: 11px; color: rgba(255, 255, 255, 0.5); letter-spacing: 0.15em;
+      text-transform: uppercase; margin-top: 6px;
+    }
+    .profile-level {
+      font-size: 18px; color: rgba(255, 255, 255, 0.8); font-weight: 500;
+      margin-bottom: 12px; text-transform: capitalize;
+    }
+    .profile-sparks {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255, 200, 80, 0.1); border: 1px solid rgba(255, 200, 80, 0.3);
+      border-radius: 30px; padding: 10px 24px; margin: 10px 0 25px;
+      font-size: 20px; font-weight: 600; color: #ffd966;
+      box-shadow: 0 0 25px rgba(255, 200, 80, 0.2);
+    }
+
+    #impulse-screen, #incoming-screen { justify-content: center; align-items: center; padding: 30px; }
+    .impulse-sphere {
+      width: 220px; height: 220px; border-radius: 50%; overflow: hidden;
+      margin-bottom: 25px; box-shadow: 0 0 60px rgba(180, 160, 255, 0.5);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+    }
+    .impulse-sphere canvas { width: 100%; height: 100%; }
+    .impulse-symbol { font-size: 36px; color: rgba(255, 255, 255, 0.95); font-weight: 600; }
+    .impulse-nickname { font-size: 20px; color: rgba(255, 255, 255, 0.7); margin-bottom: 15px; }
+    .impulse-level { font-size: 15px; color: rgba(255, 255, 255, 0.5); margin-bottom: 10px; }
+    .impulse-text {
+      font-size: 20px; color: rgba(255, 255, 255, 0.85); font-weight: 500; margin-bottom: 25px;
+    }
+    .incoming-stats { display: flex; gap: 30px; margin: 20px 0 30px; }
+    .incoming-stats .stat-item { display: flex; flex-direction: column; align-items: center; }
+    .incoming-stats .stat-number {
+      font-size: 24px; font-weight: 700; color: rgba(255, 255, 255, 0.9);
+    }
+    .incoming-stats .stat-label {
+      font-size: 10px; color: rgba(255, 255, 255, 0.5); letter-spacing: 0.15em; text-transform: uppercase;
+    }
+
+    #chat-screen { flex-direction: column; padding: 0; }
+    .chat-header {
+      width: 100%; padding: 20px 24px; background: rgba(5, 5, 15, 0.9);
+      backdrop-filter: blur(30px); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .chat-messages {
+      flex: 1; width: 100%; overflow-y: auto; padding: 24px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .chat-bubble {
+      max-width: 80%; padding: 12px 18px; border-radius: 24px;
+      font-size: 15px; line-height: 1.4; background: rgba(30, 30, 45, 0.6);
+      backdrop-filter: blur(10px); color: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+    .chat-bubble.self {
+      align-self: flex-end; background: rgba(120, 100, 255, 0.3);
+      border: 1px solid rgba(160, 140, 255, 0.4);
+    }
+    .chat-input-area {
+      width: 100%; padding: 18px; display: flex; gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(5, 5, 15, 0.9); backdrop-filter: blur(30px);
+    }
+    .chat-input-area input {
+      flex: 1; background: rgba(20, 20, 35, 0.6); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 30px;
+      padding: 14px 20px; color: #fff; outline: none; font-size: 15px;
+    }
+    .chat-input-area input::placeholder { color: rgba(255, 255, 255, 0.4); }
+    .chat-input-area button {
+      background: rgba(120, 100, 255, 0.5); border: none; border-radius: 50%;
+      width: 50px; height: 50px; color: #fff; font-size: 24px;
+      cursor: pointer; transition: all 0.3s; box-shadow: 0 0 20px rgba(120, 100, 255, 0.4);
+    }
+    .chat-input-area button:active { background: rgba(180, 160, 255, 0.8); transform: scale(0.95); }
+
+    .modal {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(2, 2, 8, 0.95); backdrop-filter: blur(40px);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 30; padding: 24px;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: rgba(15, 15, 25, 0.7); backdrop-filter: blur(50px);
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 36px;
+      padding: 28px; width: 100%; max-height: 75%; overflow-y: auto;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+    }
+    .user-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; justify-items: center; margin-bottom: 24px; }
+    .user-card {
+      width: 95px; border-radius: 24px; background: rgba(20, 20, 35, 0.5);
+      backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; flex-direction: column; align-items: center;
+      color: rgba(255, 255, 255, 0.8); font-size: 12px; text-align: center;
+      padding: 12px 6px; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+    .user-card.selected-impulse {
+      border: 2px solid #ffaa55; background: rgba(255, 170, 85, 0.15);
+      box-shadow: 0 0 30px rgba(255, 170, 85, 0.4);
+    }
+    .user-card .mini-sphere {
+      width: 52px; height: 52px; border-radius: 50%; overflow: hidden;
+      margin-bottom: 8px; box-shadow: 0 0 15px rgba(180, 160, 255, 0.3);
+    }
+    .user-card .mini-sphere canvas { width: 100%; height: 100%; }
+    .user-card .symbol { font-size: 18px; font-weight: 500; margin-bottom: 4px; }
+    .user-card .nickname {
+      font-size: 11px; font-weight: 500; line-height: 1.2; margin-bottom: 4px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+    .user-card .level {
+      font-size: 10px; color: rgba(255, 255, 255, 0.4); letter-spacing: 0.1em;
+    }
+  </style>
+</head>
+<body>
+<div class="phone">
+  <div id="activation-screen" class="screen active">
+    <h2>choose symbol</h2>
+    <div class="artifact-grid" id="artifact-grid"></div>
+    <button class="btn primary" id="activate-btn" disabled>activate</button>
+  </div>
+
+  <div id="map-screen" class="screen">
+    <div class="map-container" id="map-container"></div>
+    <div class="avatar-panel" id="avatar-panel-btn">
+      <div class="avatar-canvas-container" id="avatar-sphere-container"></div>
+      <div class="user-label">
+        <span class="user-symbol" id="user-symbol">◈</span>
+        <span class="user-nickname" id="user-nickname">Neon Phoenix</span>
+      </div>
+      <div class="sparks-badge" id="sparks-badge">⚡ 5</div>
+    </div>
+  </div>
+
+  <div id="profile-screen" class="screen">
+    <div class="profile-sphere-large" id="profile-sphere-container"></div>
+    <div class="profile-level" id="profile-level">level: seed</div>
+    <div class="profile-stats">
+      <div class="stat-item"><span class="stat-number" id="stat-sent">0</span><span class="stat-label">sent</span></div>
+      <div class="stat-item"><span class="stat-number" id="stat-received">0</span><span class="stat-label">received</span></div>
+      <div class="stat-item"><span class="stat-number" id="stat-links">0</span><span class="stat-label">links</span></div>
+    </div>
+    <div class="profile-sparks" id="profile-sparks">⚡ 5 sparks</div>
+    <button class="btn" id="close-profile-btn">close</button>
+  </div>
+
+  <div class="modal" id="zone-modal">
+    <div class="modal-content">
+      <h3 id="zone-title" style="margin-bottom:18px; text-align:center; color:rgba(255,255,255,0.8); font-weight:500; letter-spacing:0.1em;"></h3>
+      <div class="user-grid" id="zone-user-grid"></div>
+      <button class="btn primary" id="send-impulse-btn" disabled>send impulse</button>
+      <button class="btn" id="close-zone-modal" style="margin-top:14px;">close</button>
+    </div>
+  </div>
+
+  <div id="impulse-screen" class="screen">
+    <div class="impulse-sphere" id="impulse-sphere-container"></div>
+    <div class="impulse-symbol" id="impulse-symbol">◈</div>
+    <div class="impulse-nickname" id="impulse-nickname">Silent Fox</div>
+  </div>
+
+  <div id="incoming-screen" class="screen">
+    <div class="impulse-sphere" id="incoming-sphere-container"></div>
+    <div class="impulse-text">someone sent you an impulse</div>
+    <div class="impulse-level" id="incoming-level">lvl 3</div>
+    <div class="incoming-stats">
+      <div class="stat-item"><span class="stat-number" id="incoming-sent">0</span><span class="stat-label">sent</span></div>
+      <div class="stat-item"><span class="stat-number" id="incoming-received">1</span><span class="stat-label">received</span></div>
+      <div class="stat-item"><span class="stat-number" id="incoming-links">0</span><span class="stat-label">links</span></div>
+    </div>
+    <button class="btn primary" id="create-connection-btn">create connection</button>
+    <button class="btn" id="close-incoming-btn">close</button>
+  </div>
+
+  <div id="chat-screen" class="screen">
+    <div class="chat-header">
+      <span style="color:rgba(255,255,255,0.8); font-weight:500;">anonymous chat</span>
+      <button class="btn" id="close-chat-btn" style="margin-left:auto; padding:8px 16px; font-size:13px;">close</button>
+    </div>
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="chat-input-area">
+      <input type="text" id="chat-input" placeholder="type a message...">
+      <button id="send-chat-btn">→</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+    }
+  }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot, collection, query, where, updateDoc, increment, serverTimestamp, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAjuwaZ4GD30z3oRyuROTgXY4aqbcJCMVI",
+  authDomain: "syntax-83e03.firebaseapp.com",
+  projectId: "syntax-83e03",
+  storageBucket: "syntax-83e03.firebasestorage.app",
+  messagingSenderId: "823689758337",
+  appId: "1:823689758337:web:089108742df91e5e58ef80"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const me = {
+  uid: null, symbol: '', nickname: '', level: 0, sent: 0, received: 0,
+  links: 0, sparks: 5, currentZone: null, connections: []
+};
+
+const screens = {
+  activation: document.getElementById('activation-screen'),
+  map: document.getElementById('map-screen'),
+  profile: document.getElementById('profile-screen'),
+  impulse: document.getElementById('impulse-screen'),
+  incoming: document.getElementById('incoming-screen'),
+  chat: document.getElementById('chat-screen')
+};
+
+function switchScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  if (screens[name]) screens[name].classList.add('active');
+}
+
+// ---- ШЕЙДЕРЫ СФЕРЫ ----
+const vertexShader = `
+varying vec3 vNormal;
+uniform float uTime;
+uniform float uFlash;
+void main() {
+  vec3 pos = position;
+  vec3 norm = normalize(normal);
+  float d = 0.0;
+  d += sin(pos.x * 3.8 + uTime * 0.8) * cos(pos.y * 3.5 - uTime * 0.6) * sin(pos.z * 3.9 + uTime * 0.5);
+  d += sin(pos.y * 4.0 - uTime * 0.7) * cos(pos.z * 3.7 + uTime * 0.5) * sin(pos.x * 4.1 + uTime * 0.6);
+  d += sin(pos.z * 3.9 + uTime * 0.6) * cos(pos.x * 3.6 - uTime * 0.5) * sin(pos.y * 3.8 + uTime * 0.7);
+  d *= 0.08;
+  if (uFlash > 0.01) {
+    d += sin(pos.y * 8.0 - uTime * 1.8) * cos(pos.x * 7.5 + uTime * 1.6) * sin(pos.z * 7.0 + uTime * 1.7) * 0.04 * uFlash;
+  }
+  vec3 newPos = pos + norm * d;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(newPos, 1.0);
+  vNormal = normalize(mat3(modelViewMatrix) * norm);
+}`;
+
+const fragmentShader = `
+varying vec3 vNormal;
+uniform vec3 uDeep, uMid, uLight;
+uniform float uFlash;
+void main() {
+  vec3 lightDir = normalize(vec3(0.5, 0.8, 0.6));
+  float diff = max(dot(vNormal, lightDir), 0.0);
+  float ambient = 0.3;
+  float intensity = ambient + diff * 0.7;
+  vec3 color = mix(uDeep, uMid, intensity);
+  color = mix(color, uLight, intensity * 0.85);
+  if (uFlash > 0.01) color = mix(color, vec3(1.0), uFlash * 0.6);
+  gl_FragColor = vec4(color, 1.0);
+}`;
+
+function createSphereMaterial(level = 0) {
+  const palettes = [
+    { deep: '#0a0a2a', mid: '#6b3a7d', light: '#ffb3d9' },
+    { deep: '#0d1b4a', mid: '#7b3a9d', light: '#ff99dd' },
+    { deep: '#1a1a5a', mid: '#8b2aad', light: '#ff80ee' },
+    { deep: '#2a2a6a', mid: '#9b1abd', light: '#ff66ff' },
+    { deep: '#3a0a6a', mid: '#ab0acd', light: '#ff4dff' }
+  ];
+  const p = palettes[Math.min(level, 4)];
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uDeep: { value: new THREE.Color(p.deep) },
+      uMid: { value: new THREE.Color(p.mid) },
+      uLight: { value: new THREE.Color(p.light) },
+      uFlash: { value: 0 }
+    },
+    vertexShader,
+    fragmentShader
+  });
+}
+
+function createMiniSphere(canvas, level) {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10);
+  camera.position.z = 3.5;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setSize(52, 52, false);
+  const geom = new THREE.SphereGeometry(1, 32, 32);
+  const mat = createSphereMaterial(level);
+  const mesh = new THREE.Mesh(geom, mat);
+  scene.add(mesh);
+  function animate(time) {
+    mat.uniforms.uTime.value = time * 0.001;
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+
+function createBigSphere(container, level) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 440; canvas.height = 440;
+  container.appendChild(canvas);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10);
+  camera.position.z = 3.5;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setSize(440, 440, false);
+  const geom = new THREE.SphereGeometry(1, 128, 128);
+  const mat = createSphereMaterial(level);
+  const mesh = new THREE.Mesh(geom, mat);
+  scene.add(mesh);
+  function animate(time) {
+    mat.uniforms.uTime.value = time * 0.001;
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+
+function initAvatarSphere() {
+  const container = document.getElementById('avatar-sphere-container');
+  container.innerHTML = '';
+  createBigSphere(container, me.level);
+}
+
+// ---- 3D КАРТА ----
+let mapScene, mapCamera, mapRenderer, mapControls;
+let zoneGroups = [];
+const zones = [
+  { id: 'bar', label: 'Bar', x: -2.4, z: -1.8, color: '#ff55aa' },
+  { id: 'lounge', label: 'Lounge', x: 0, z: 2.2, color: '#5588ff' },
+  { id: 'dancefloor', label: 'Dancefloor', x: 2.4, z: -1.8, color: '#55ff88' }
+];
+const zoneMeshes = {};
+
+function initMap() {
+  const container = document.getElementById('map-container');
+  const width = container.clientWidth || 390;
+  const height = container.clientHeight || 600;
+  mapScene = new THREE.Scene();
+  mapScene.background = new THREE.Color(0x020106);
+  mapScene.fog = new THREE.FogExp2(0x020106, 0.015);
+  mapCamera = new THREE.PerspectiveCamera(45, width/height, 0.1, 60);
+  mapCamera.position.set(0, 5.5, 9);
+  mapCamera.lookAt(0, 0, 0);
+  mapRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  mapRenderer.setSize(width, height);
+  mapRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(mapRenderer.domElement);
+  mapControls = new OrbitControls(mapCamera, mapRenderer.domElement);
+  mapControls.enableDamping = true;
+  mapControls.dampingFactor = 0.08;
+  mapControls.rotateSpeed = 0.4;
+  mapControls.zoomSpeed = 0.8;
+  mapControls.target.set(0, 0.3, 0);
+  mapControls.update();
+
+  mapScene.add(new THREE.AmbientLight(0x303050));
+  const dirLight = new THREE.DirectionalLight(0xddeeff, 0.6);
+  dirLight.position.set(1, 4, 2);
+  mapScene.add(dirLight);
+
+  const gridHelper = new THREE.GridHelper(8, 32, 0x332244, 0x111122);
+  gridHelper.position.y = -0.5;
+  mapScene.add(gridHelper);
+
+  zones.forEach(z => {
+    const group = new THREE.Group();
+    group.position.set(z.x, 0.05, z.z);
+    group.userData = { zoneId: z.id };
+
+    const ringGeo = new THREE.TorusGeometry(1.5, 0.02, 16, 64);
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: z.color, roughness: 0.2, metalness: 0.3,
+      emissive: new THREE.Color(z.color).multiplyScalar(0.5), emissiveIntensity: 1.5,
+      transparent: true, opacity: 0.6
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.1; group.add(ring);
+
+    const pillarGeo = new THREE.CylinderGeometry(0.08, 0.12, 0.2, 8);
+    const pillarMat = new THREE.MeshStandardMaterial({
+      color: z.color, roughness: 0.2, metalness: 0.2,
+      emissive: new THREE.Color(z.color).multiplyScalar(0.3), emissiveIntensity: 1.2,
+      transparent: true, opacity: 0.8
+    });
+    const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+    pillar.position.y = 0.25;
+    pillar.userData = { baseHeight: 0.2, maxHeight: 2.0 };
+    group.add(pillar);
+    zoneMeshes[z.id] = pillar;
+
+    const sphereGeo = new THREE.SphereGeometry(0.15, 16, 16);
+    const sphereMat = new THREE.MeshStandardMaterial({
+      color: z.color, roughness: 0.2, metalness: 0.2,
+      emissive: new THREE.Color(z.color).multiplyScalar(0.7), emissiveIntensity: 2.0
+    });
+    const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+    sphere.position.y = 0.35;
+    group.add(sphere);
+
+    const labelCanvas = document.createElement('canvas');
+    labelCanvas.width = 256; labelCanvas.height = 64;
+    const ctx = labelCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px Inter';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = z.color; ctx.shadowBlur = 12;
+    ctx.fillText(z.label, 128, 32);
+    const labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(labelCanvas), depthTest: false, depthWrite: false }));
+    labelSprite.position.set(0, 0.8, 0); labelSprite.scale.set(2.2, 0.55, 1); group.add(labelSprite);
+
+    mapScene.add(group);
+    zoneGroups.push(group);
+  });
+
+  const raycaster = new THREE.Raycaster(); const mouse = new THREE.Vector2();
+  mapRenderer.domElement.addEventListener('click', event => {
+    const rect = mapRenderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, mapCamera);
+    const intersects = raycaster.intersectObjects(zoneGroups, true);
+    if (intersects.length > 0) {
+      let obj = intersects[0].object;
+      while (obj && !obj.userData.zoneId) obj = obj.parent;
+      if (obj && obj.userData.zoneId) openZoneModal(obj.userData.zoneId);
+    }
+  });
+
+  function animate() { requestAnimationFrame(animate); mapControls.update(); mapRenderer.render(mapScene, mapCamera); }
+  animate();
+}
+
+function updateZonePillars(counts) {
+  for (const [zoneId, count] of Object.entries(counts)) {
+    const pillar = zoneMeshes[zoneId]; if (!pillar) continue;
+    const maxCount = 100;
+    const height = 0.2 + (count / maxCount) * 1.8;
+    pillar.scale.y = height / pillar.userData.baseHeight;
+    pillar.position.y = height/2 + 0.15;
+  }
+}
+
+// ---- FIREBASE ЛОГИКА ----
+async function initApp() {
+  const params = new URLSearchParams(window.location.search);
+  const paramSymbol = params.get('symbol');
+  const paramNickname = params.get('nickname');
+
+  if (paramSymbol && paramNickname) {
+    me.symbol = paramSymbol; me.nickname = paramNickname;
+    await signInAnonymously(auth);
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        me.uid = user.uid;
+        await setDoc(doc(db, 'users', me.uid), {
+          symbol: me.symbol, nickname: me.nickname, level: 0, sent: 0,
+          received: 0, links: 0, sparks: 5, currentZone: null, connections: []
+        });
+        switchScreen('map'); updateUI(); initMap(); initAvatarSphere();
+        subscribeToMyData(); subscribeToZoneUsers();
+      }
+    });
+  } else {
+    const syms = ['◈','◉','◎','◆','❖','⬡','⟡','⬢'];
+    let selectedSymbol = '';
+    const artifactGrid = document.getElementById('artifact-grid');
+    syms.forEach(sym => {
+      const div = document.createElement('div'); div.className = 'artifact'; div.textContent = sym;
+      div.addEventListener('click', () => {
+        document.querySelectorAll('.artifact.selected').forEach(el => el.classList.remove('selected'));
+        div.classList.add('selected'); selectedSymbol = sym;
+        document.getElementById('activate-btn').disabled = false;
+      });
+      artifactGrid.appendChild(div);
+    });
+    document.getElementById('activate-btn').addEventListener('click', async () => {
+      if (!selectedSymbol) return;
+      me.symbol = selectedSymbol;
+      const adjs = ['Silent','Liquid','Neon','Shadow','Crystal','Echo','Frozen','Golden','Hidden','Lunar'];
+      const nouns = ['Phoenix','Pulse','Fox','Wave','Ghost','Jaguar','Eclipse','Drone','Spirit','Comet'];
+      me.nickname = adjs[Math.floor(Math.random()*10)] + ' ' + nouns[Math.floor(Math.random()*10)];
+      await signInAnonymously(auth);
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          me.uid = user.uid;
+          await setDoc(doc(db, 'users', me.uid), {
+            symbol: me.symbol, nickname: me.nickname, level: 0, sent: 0,
+            received: 0, links: 0, sparks: 5, currentZone: null, connections: []
+          });
+          switchScreen('map'); updateUI(); initMap(); initAvatarSphere();
+          subscribeToMyData(); subscribeToZoneUsers();
+        }
+      });
+    });
+  }
+}
+
+function subscribeToMyData() {
+  if (!me.uid) return;
+  let lastImpulseHandled = 0;
+  onSnapshot(doc(db, 'users', me.uid), (snap) => {
+    if (!snap.exists()) return;
+    const data = snap.data();
+    me.level = data.level || 0; me.sent = data.sent || 0;
+    me.received = data.received || 0; me.links = data.links || 0;
+    me.sparks = data.sparks || 5; me.currentZone = data.currentZone;
+    me.connections = data.connections || [];
+    updateUI();
+    if (data.lastImpulseFrom && data.lastImpulseTime) {
+      const impulseTime = data.lastImpulseTime.toMillis();
+      if (impulseTime > lastImpulseHandled) {
+        lastImpulseHandled = impulseTime;
+        showIncomingImpulse(data.lastImpulseFrom);
+      }
+    }
+  });
+}
+
+function subscribeToZoneUsers() {
+  onSnapshot(collection(db, 'users'), (snapshot) => {
+    const zoneCounts = { bar: 0, lounge: 0, dancefloor: 0 };
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      if (data.currentZone && zoneCounts.hasOwnProperty(data.currentZone)) zoneCounts[data.currentZone]++;
+    });
+    updateZonePillars(zoneCounts);
+  });
+}
+
+async function openZoneModal(zoneId) {
+  const zone = zones.find(z => z.id === zoneId);
+  document.getElementById('zone-title').textContent = zone.label;
+  const grid = document.getElementById('zone-user-grid'); grid.innerHTML = '';
+  const q = query(collection(db, 'users'), where('currentZone', '==', zoneId));
+  const snapshot = await getDocs(q);
+  snapshot.forEach(doc => {
+    const user = doc.data();
+    if (doc.id === me.uid) return;
+    const card = document.createElement('div'); card.className = 'user-card';
+    card.innerHTML = `<div class="mini-sphere"><canvas></canvas></div>
+      <span class="symbol">${user.symbol}</span><span class="nickname">${user.nickname}</span><span class="level">lvl ${user.level}</span>`;
+    const miniCanvas = card.querySelector('canvas');
+    if (miniCanvas) createMiniSphere(miniCanvas, user.level);
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.user-card.selected-impulse').forEach(c => c.classList.remove('selected-impulse'));
+      card.classList.add('selected-impulse');
+      document.getElementById('send-impulse-btn').disabled = (me.sparks < 1);
+      document.getElementById('send-impulse-btn').dataset.targetUid = doc.id;
+    });
+    grid.appendChild(card);
+  });
+
+  const joinBtn = document.createElement('button');
+  joinBtn.className = 'btn'; joinBtn.textContent = "I'm here";
+  joinBtn.addEventListener('click', async () => {
+    await updateDoc(doc(db, 'users', me.uid), { currentZone: zoneId });
+    me.currentZone = zoneId; document.getElementById('zone-modal').classList.remove('active');
+  });
+  grid.parentElement.appendChild(joinBtn);
+  document.getElementById('zone-modal').classList.add('active');
+}
+
+document.getElementById('send-impulse-btn').addEventListener('click', async () => {
+  const targetUid = document.getElementById('send-impulse-btn').dataset.targetUid;
+  if (!targetUid || me.sparks < 1) return;
+  await updateDoc(doc(db, 'users', me.uid), { sparks: increment(-1), sent: increment(1) });
+  await updateDoc(doc(db, 'users', targetUid), { received: increment(1), lastImpulseFrom: me.uid, lastImpulseTime: serverTimestamp() });
+  me.sparks--; me.sent++; updateUI();
+  document.getElementById('zone-modal').classList.remove('active');
+});
+
+async function showIncomingImpulse(fromUid) {
+  const fromSnap = await getDocs(query(collection(db, 'users'), where('__name__', '==', fromUid)));
+  if (fromSnap.empty) return;
+  const fromData = fromSnap.docs[0].data();
+  document.getElementById('incoming-level').textContent = 'lvl ' + fromData.level;
+  document.getElementById('incoming-sent').textContent = me.sent;
+  document.getElementById('incoming-received').textContent = me.received;
+  document.getElementById('incoming-links').textContent = me.links;
+  const container = document.getElementById('incoming-sphere-container'); container.innerHTML = '';
+  createBigSphere(container, fromData.level);
+  switchScreen('incoming');
+}
+
+document.getElementById('create-connection-btn').addEventListener('click', async () => {
+  await updateDoc(doc(db, 'users', me.uid), { links: increment(1) });
+  me.links++; updateUI(); switchScreen('chat');
+});
+
+document.getElementById('close-incoming-btn').addEventListener('click', () => switchScreen('map'));
+document.getElementById('close-zone-modal').addEventListener('click', () => document.getElementById('zone-modal').classList.remove('active'));
+document.getElementById('avatar-panel-btn').addEventListener('click', () => {
+  switchScreen('profile'); updateProfileUI();
+  const c = document.getElementById('profile-sphere-container'); c.innerHTML = ''; createBigSphere(c, me.level);
+});
+document.getElementById('close-profile-btn').addEventListener('click', () => switchScreen('map'));
+document.getElementById('close-chat-btn').addEventListener('click', () => switchScreen('map'));
+document.getElementById('send-chat-btn').addEventListener('click', sendChatMessage);
+document.getElementById('chat-input').addEventListener('keypress', e => { if (e.key === 'Enter') sendChatMessage(); });
+
+function sendChatMessage() {
+  const input = document.getElementById('chat-input'); const msg = input.value.trim();
+  if (!msg) return;
+  const messages = document.getElementById('chat-messages');
+  const bubble = document.createElement('div'); bubble.className = 'chat-bubble self'; bubble.textContent = msg;
+  messages.appendChild(bubble); input.value = ''; messages.scrollTop = messages.scrollHeight;
+}
+
+function updateUI() {
+  document.getElementById('sparks-badge').innerHTML = `⚡ ${me.sparks}`;
+  document.getElementById('user-symbol').textContent = me.symbol;
+  document.getElementById('user-nickname').textContent = me.nickname;
+  document.getElementById('stat-sent').textContent = me.sent;
+  document.getElementById('stat-received').textContent = me.received;
+  document.getElementById('stat-links').textContent = me.links;
+  const levelNames = ['seed','pulse','node','core','pulsar'];
+  document.getElementById('profile-level').textContent = 'level: ' + levelNames[Math.min(me.level, 4)];
+  document.getElementById('profile-sparks').textContent = `⚡ ${me.sparks} sparks`;
+  document.getElementById('incoming-sent').textContent = me.sent;
+  document.getElementById('incoming-received').textContent = me.received;
+  document.getElementById('incoming-links').textContent = me.links;
+}
+
+function updateProfileUI() { updateUI(); }
+
+window.addEventListener('resize', () => {
+  if (!mapRenderer || !mapCamera) return;
+  const w = document.getElementById('map-container').clientWidth;
+  const h = document.getElementById('map-container').clientHeight;
+  if (!w || !h) return;
+  mapCamera.aspect = w/h; mapCamera.updateProjectionMatrix(); mapRenderer.setSize(w, h);
+});
+
+initApp();
+</script>
+</body>
+</html>
